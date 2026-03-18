@@ -1,7 +1,6 @@
 from opendbc.can.packer import CANPacker
 from opendbc.car.can_definitions import CanData
-from opendbc.car import Bus
-from opendbc.car.lateral import apply_steer_angle_limits_vm, apply_driver_steer_torque_limits
+from opendbc.car import Bus, apply_std_steer_angle_limits, apply_driver_steer_torque_limits
 from opendbc.car.interfaces import CarControllerBase
 from opendbc.car.landrover.landrovercan import create_lkas_command_defender, create_hud_command_defender, create_lkas_command, create_lkas_hud
 from opendbc.car.landrover.values import CarControllerParams, LandroverFlags, STATIC_MSGS
@@ -71,7 +70,7 @@ def process_hud(enabled, active, leftBs, rightBs, hud_control):
   return left_lane_warning, right_lane_warning
 
 
-class CarController(CarControllerBase, MadsCarController):
+class CarController(CarControllerBase):
   def __init__(self, dbc_names, CP):
     super().__init__(dbc_names, CP)
     self.params = CarControllerParams(CP)
@@ -83,17 +82,14 @@ class CarController(CarControllerBase, MadsCarController):
     self.lrflag = 0
     self.main_on_last = False
 
-    # Vehicle model used for lateral limiting
-    self.VM = VehicleModel(CP)
-
   def update(self, CC, CS, now_nanos):
     actuators = CC.actuators
     hud_control = CC.hudControl
 
-    if self.mads.enable_mads:
-      main_on = self.mads.paused or CC.latActive
-    else:
-      main_on = CS.out.cruiseState.enabled
+    #if self.mads.enable_mads:
+    #  main_on = self.mads.paused or CC.latActive
+    #else:
+    main_on = CS.out.cruiseState.enabled
 
     # Steering Torque
     new_torque = int(round(actuators.torque * self.params.STEER_MAX))
@@ -152,10 +148,10 @@ class CarController(CarControllerBase, MadsCarController):
       if self.frame % 2 == 0:
         # Angular rate limit based on speed
         self.apply_angle_last = \
-          apply_steer_angle_limits_vm(actuators.steeringAngleDeg,
-             self.apply_angle_last, CS.out.vEgoRaw,
-             CS.out.steeringAngleDeg, CC.latActive,
-             CarControllerParams, self.VM)
+             apply_std_steer_angle_limits(actuators.steeringAngleDeg,
+                 self.apply_angle_last, CS.out.vEgo,
+                 CS.out.steeringAngleDeg, CC.latActive,
+                 CarControllerParams.ANGLE_LIMITS)
 
         # LKAS msg
         can_sends.append(
