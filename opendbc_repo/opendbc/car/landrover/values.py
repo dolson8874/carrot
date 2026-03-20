@@ -13,10 +13,10 @@ Ecu = CarParams.Ecu
 
 class Buttons:
   NONE = 0
-  RES_ACCEL = 1
-  SET_DECEL = 2
-  GAP_DIST = 3
-  CANCEL = 4  # on newer models, this is a pause/resume button
+  SET_PLUS = 1
+  SET_MINUS = 2
+  RESUME = 3
+  CANCEL = 4
 
 # Add extra tolerance for average banked road since safety doesn't have the roll
 AVERAGE_ROAD_ROLL = 0.06

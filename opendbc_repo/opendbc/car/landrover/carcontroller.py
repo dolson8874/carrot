@@ -86,10 +86,7 @@ class CarController(CarControllerBase):
     actuators = CC.actuators
     hud_control = CC.hudControl
 
-    #if self.mads.enable_mads:
-    #  main_on = self.mads.paused or CC.latActive
-    #else:
-    main_on = CS.out.cruiseState.enabled
+    main_on = CS.out.cruiseState.available
 
     # Steering Torque
     new_torque = int(round(actuators.torque * self.params.STEER_MAX))
@@ -175,7 +172,7 @@ class CarController(CarControllerBase):
             left_lane, right_lane))
 
     new_actuators = actuators.as_builder()
-    new_actuators.steeringAngleDeg = self.apply_angle_last
+    new_actuators.steeringAngleDeg = float(self.apply_angle_last)
     new_actuators.torque = apply_torque / self.params.STEER_MAX
     new_actuators.torqueOutputCan = apply_torque
 

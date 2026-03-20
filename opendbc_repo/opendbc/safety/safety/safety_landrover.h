@@ -72,7 +72,6 @@ static void landrover_rx_hook(const CANPacket_t *to_push) {
 
 }
 
-
 static bool landrover_tx_hook(const CANPacket_t *to_send) {
   bool tx = true;
 
@@ -141,6 +140,22 @@ static bool landrover_tx_hook(const CANPacket_t *to_send) {
 }
 
 
+static int landrover_fwd_hook(int bus_num, int addr) {
+   UNUSED(addr);
+  int bus_fwd = -1;
+
+  if (bus_num == 0) {
+    bus_fwd = 2;
+  }
+
+  if (bus_num == 2) {
+    bus_fwd = 0;
+  }
+
+  return bus_fwd;
+}
+
+
 static safety_config landrover_init(uint16_t param) {
   const uint16_t LANDROVER_PARAM_FLEXRAY_HARNESS = 1;
 
@@ -201,4 +216,5 @@ const safety_hooks landrover_hooks = {
   .init = landrover_init,
   .rx = landrover_rx_hook,
   .tx = landrover_tx_hook,
+  .fwd = landrover_fwd_hook,
 };

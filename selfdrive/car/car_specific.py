@@ -170,6 +170,7 @@ class CarSpecificEvents:
         events.add(EventName.belowSteerSpeed)
 
     elif self.CP.brand == 'landrover':
+      events = self.create_common_events(CS, CS_prev, pcm_enable=False)
       if CS.vEgo < (self.CP.minSteerSpeed + 0.5) and self.CP.minSteerSpeed > 10.:
         self.low_speed_alert = True
       if CS.vEgo > (self.CP.minSteerSpeed + 1.):

@@ -1,11 +1,14 @@
 import math
 from opendbc.can import CANDefine
 from opendbc.can.parser import CANParser
-from opendbc.car import Bus, structs
+from opendbc.car import Bus, create_button_events, structs
 from opendbc.car.interfaces import CarStateBase
-from opendbc.car.landrover.values import DBC, CanBus, CarControllerParams, LandroverFlags
+from opendbc.car.landrover.values import DBC, CanBus, Buttons, CarControllerParams, LandroverFlags
 
 ButtonType = structs.CarState.ButtonEvent.Type
+BUTTONS_DICT = {Buttons.SET_PLUS: ButtonType.accelCruise, Buttons.SET_MINUS: ButtonType.decelCruise,
+                Buttons.RESUME: ButtonType.resumeCruise, Buttons.CANCEL: ButtonType.cancel}
+
 
 
 class CarState(CarStateBase):
@@ -22,7 +25,7 @@ class CarState(CarStateBase):
     self.params = CarControllerParams(CP)
     self.wheelbase = CP.wheelbase
 
-    self.lc_button = 0
+    self.cruise_buttons = 0
 
   def update(self, can_parsers) -> structs.CarState:
     if self.CP.flags & LandroverFlags.FLEXRAY_HARNESS:
@@ -102,12 +105,14 @@ class CarState(CarStateBase):
          cp.vl["DoorStatus"]["RearLeftDoor"],
          cp.vl["DoorStatus"]["RearRightDoor"]])
 
-    self.parse_wheel_speeds(ret,
+    ret.wheelSpeeds = self.get_wheel_speeds(
       cp.vl["WheelSpeedFront"]["SpeedLeft"],
       cp.vl["WheelSpeedFront"]["SpeedRight"],
       cp.vl["WheelSpeedRear"]["SpeedLeft"],
       cp.vl["WheelSpeedRear"]["SpeedRight"],
     )
+
+    ret.vEgoRaw = (ret.wheelSpeeds.fl + ret.wheelSpeeds.fr + ret.wheelSpeeds.rl + ret.wheelSpeeds.rr) / 4.
 
     ret.standstill = ret.vEgoRaw < 0.01
 
@@ -144,9 +149,19 @@ class CarState(CarStateBase):
     ret.cruiseState.nonAdaptive = False
     ret.cruiseState.standstill = False
 
-    #prev_lc_button = self.lc_button
-    self.lc_button = bool(cp.vl["LKAS_BTN"]["LKAS_Btn_on"])
-    ret.cruiseState.available = self.lc_button
+    prev_lkas_enabled = self.lkas_enabled
+    self.lkas_enabled = bool(cp.vl["LKAS_BTN"]["LKAS_Btn_on"])
+    ret.cruiseState.available = self.lkas_enabled
+
+    prev_cruise_buttons = self.cruise_buttons
+    if bool(cp.vl["CruiseInfo"]["CruiseOn"]):
+      self.cruise_button = Buttons.RESUME
+    else:
+      self.cruise_buttons = Buttons.CANCEL
+
+    ret.buttonEvents = [
+      *create_button_events(self.cruise_buttons, prev_cruise_buttons, BUTTONS_DICT),
+      *create_button_events(self.lkas_enabled, prev_lkas_enabled, {1: ButtonType.lkas})]
 
 
     return ret
@@ -156,7 +171,7 @@ class CarState(CarStateBase):
       Bus.pt: CANParser(DBC[CP.carFingerprint][Bus.pt], [], CanBus.UNDERBODY),
     }
 
-  def get_can_parsers(self, CP, CP_SP):
+  def get_can_parsers(self, CP):
     if CP.flags & LandroverFlags.FLEXRAY_HARNESS:
       return self.get_can_parser_defender(CP)
 
