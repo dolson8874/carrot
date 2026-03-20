@@ -170,7 +170,9 @@ class CarSpecificEvents:
         events.add(EventName.belowSteerSpeed)
 
     elif self.CP.brand == 'landrover':
-      events = self.create_common_events(CS, CS_prev, pcm_enable=False)
+      events = self.create_common_events(CS, CS_prev, extra_gears=(GearShifter.sport, GearShifter.manumatic),
+                                         pcm_enable=self.CP.pcmCruise, allow_enable=True, allow_button_cancel=False)
+
       if CS.vEgo < (self.CP.minSteerSpeed + 0.5) and self.CP.minSteerSpeed > 10.:
         self.low_speed_alert = True
       if CS.vEgo > (self.CP.minSteerSpeed + 1.):
