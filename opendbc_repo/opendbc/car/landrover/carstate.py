@@ -150,12 +150,12 @@ class CarState(CarStateBase):
     ret.cruiseState.standstill = False
 
     prev_lkas_enabled = self.lkas_enabled
-    self.lkas_enabled = bool(cp.vl["LKAS_BTN"]["LKAS_Btn_on"])
+    self.lkas_enabled = cp.vl["LKAS_BTN"]["LKAS_Btn_on"] == 1
     ret.cruiseState.available = self.lkas_enabled
 
     prev_cruise_buttons = self.cruise_buttons
-    if bool(cp.vl["CruiseInfo"]["CruiseOn"]):
-      self.cruise_button = Buttons.RESUME
+    if cp.vl["CruiseInfo"]["CruiseOn"] == 1:
+      self.cruise_buttons = Buttons.RESUME
     else:
       self.cruise_buttons = Buttons.CANCEL
 
