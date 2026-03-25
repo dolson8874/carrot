@@ -162,7 +162,7 @@ class CarState(CarStateBase):
 
     ret.buttonEvents = [
       *create_button_events(self.cruise_buttons, prev_cruise_buttons, BUTTONS_DICT),
-      *create_button_events(self.lkas_enabled, prev_lkas_enabled, {1: ButtonType.lkas})]
+      *create_button_events(self.lkas_enabled, prev_lkas_enabled, {1: ButtonType.lfaButton})]
 
 
     return ret
